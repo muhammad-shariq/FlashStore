@@ -101,6 +101,7 @@ writing to the same database. To run it elsewhere, use `PORT=4001 npm run admin`
 | `npm run admin` | The admin UI on `localhost:4000`. |
 | `npm run build` | Regenerate `web/` from the database, then run the SEO checks. |
 | `npm run serve` | Serve `web/` on `localhost:4300` the way DigitalOcean will. |
+| `npm run paypal:check` | Verify the PayPal client ID, environment and postage settings. |
 | `npm run import` | Re-read the Shopify CSV. Keeps your edits (see below). |
 | `npm run images` | Download and process any images not yet on disk. Resumable. |
 | `npm run images:optimize` | Fill in missing derivatives (e.g. after a new size is added) from what is already on disk — no network. |
@@ -156,7 +157,7 @@ derive from it.
 
 ## Before you go live
 
-The site is complete and correct, but four things need your input. The publish
+The site is complete and correct, but five things need your input. The publish
 step warns about each of them until they are done.
 
 1. **Contact details** — Settings → *Contact & ordering*. The WhatsApp number is
@@ -173,24 +174,149 @@ step warns about each of them until they are done.
 4. **Social links** — Settings → *Social links*. These become the
    `Organization.sameAs` links, which is how search engines connect the site to
    your profiles.
+5. **Payments** — Settings → *PayPal*. Optional: leave it off and orders reach
+   you by WhatsApp or email. If you do switch it on, you must move it out of the
+   sandbox before launch, or the checkout will look like it works while taking
+   no money at all. Run `npm run paypal:check` and see
+   [Taking payments with PayPal](#taking-payments-with-paypal).
 
 ---
 
 ## How ordering works
 
-The site is a catalogue, not a checkout. A visitor builds an order in their
-browser (`localStorage` only — nothing is sent anywhere), then sends the whole
-list to you in one WhatsApp message or email. You reply confirming availability,
-postage and the total before any payment.
+A visitor builds an order in their browser (`localStorage` only — nothing is
+sent anywhere until they act). From the cart they can either:
 
-This is why a static site is viable at all: there is no server to take payments,
-and none is needed.
+* **Pay with PayPal**, if you have set it up — see below. The payment is taken
+  by PayPal; no card details ever touch this site.
+* **Send you the order** as a WhatsApp message or an email. You reply confirming
+  availability, postage and the total.
+
+The enquiry route is not a fallback — it is the only route for the products you
+have not priced. Anything showing *Enquire for price* has no price to total, so
+those orders always come to you as an enquiry.
+
+## Taking payments with PayPal
+
+Off by default. Turn it on in **Settings → PayPal** in the admin, then publish.
+
+### How it works, and two things you must know
+
+`web/` is static HTML on a CDN — there is no server, and nothing here can keep a
+secret. So checkout uses the PayPal JavaScript SDK to create and capture the
+order **in the browser**, authenticated by your **client ID**, which is a public
+value designed to be readable in the page source. You never need a client
+secret, and you should never put one in this repository.
+
+That buys a real checkout with no backend. It costs two things, and you should
+decide they are acceptable before you switch it on:
+
+1. **The amount is calculated in the browser, so it can be tampered with.**
+   Someone technical can alter the total before approving the payment. PayPal's
+   own confirmation email is the authoritative record of what you were actually
+   paid. **Check the amount you received before you dispatch anything.** This is
+   the one operational habit this integration requires.
+2. **It is built on a deprecated pattern.** Browser-side order creation is no
+   longer in PayPal's v5 documentation and does not exist in their SDK v6, which
+   requires a server. It works today, but when PayPal retires v5 this will need
+   rewriting against a small create-order/capture-order endpoint — a serverless
+   function is enough. The reasoning is written into
+   `generator/assets/paypal.js` so whoever picks it up next has the context.
+
+If neither is acceptable for your business, keep PayPal off and use the WhatsApp
+and email route, which is what the site does out of the box.
+
+### Try it in the sandbox first
+
+The store ships pointing at PayPal's sandbox, so **no real money can move** and
+you can test before creating any account. With payments enabled and the sandbox
+client ID left blank, it falls back to `sb`, PayPal's shared test ID — enough to
+see the real buttons and complete a simulated payment:
+
+```bash
+npm run admin        # Settings → PayPal → tick "Accept PayPal payments", Save
+npm run build
+npm run serve        # http://localhost:4300/cart/
+```
+
+Add something to the cart and pay with an official PayPal sandbox test card —
+any future expiry date and any 3-digit CVV (4 for American Express):
+
+| Card | Number |
+|---|---|
+| Visa | `4012000033330026` |
+| Mastercard | `2223000048400011` |
+| American Express | `371449635398431` |
+
+A **Test mode** notice sits on the cart page for as long as you are in the
+sandbox, so you cannot mistake it for a live checkout.
+
+### Then use your own sandbox account
+
+The shared `sb` ID is fine for seeing that the buttons work, but it pays into
+nobody's account, so you cannot inspect the order afterwards. For that you need
+your own:
+
+1. Sign in at [developer.paypal.com/dashboard](https://developer.paypal.com/dashboard/applications/sandbox).
+2. Go to **Apps & Credentials** and make sure the **Sandbox** toggle is selected.
+3. Use the **Default Application**, or select **Create App**.
+4. Copy the **Client ID**. **Not** the secret — you do not need it, and pasting
+   it anywhere in this repository would commit it.
+5. Paste it into **Settings → PayPal → Sandbox client ID**, save, and
+   `npm run build`.
+
+Creating an app also generates a paired pair of test accounts,
+`sb-…@business.example.com` (you, the seller) and `sb-…@personal.example.com`
+(the buyer). Use the personal one to pay by PayPal login rather than by test
+card; its password is under **Testing Tools → Sandbox accounts**. There is no
+universal test login — every developer account gets its own. Payments then show
+up in the sandbox business account, where you can check the total and the
+delivery address exactly as you would in production.
+
+### Going live
+
+You need a PayPal **Business** account; personal accounts cannot accept
+payments this way.
+
+1. In the developer dashboard, switch **Apps & Credentials** from Sandbox to
+   **Live** and create an app there.
+2. Paste that **Client ID** into **Settings → PayPal → Live client ID**.
+3. Tick **Use live PayPal (real money)** and save.
+4. Verify, then publish:
+
+```bash
+npm run paypal:check   # asks PayPal whether it accepts your client ID
+npm run build
+```
+
+Then commit and push as usual. Finally, **place one small real order yourself
+and refund it** from your PayPal account. It is the only way to confirm the
+money arrives where you expect, and it takes two minutes.
+
+### Postage
+
+**Settings → PayPal** has a flat postage rate and an optional free-postage
+threshold. Whatever you set is shown on the product pages and the cart, and is
+charged as a separate shipping line in the PayPal order, so the buyer sees a
+final total rather than "we will confirm postage later". Set postage to `0` if
+your prices already include it.
+
+PayPal collects the delivery address during checkout — it is on the payment in
+your PayPal account, so there is no address form on this site to maintain.
+
+### If something is wrong
+
+`npm run paypal:check` reads your settings, asks PayPal whether it accepts the
+client ID, warns if you are still in sandbox on a real domain, and flags
+postage settings that cannot do what they look like they do. It exits non-zero
+on anything that would actually break checkout, so it is safe to use in a
+pre-deploy script.
 
 ## SEO and AI discoverability
 
 Everything is rendered at build time. No content anywhere on the site depends on
 JavaScript, because most AI crawlers do not run it — JS only powers the cart,
-search and gallery.
+search, gallery and PayPal checkout.
 
 - **Structured data** on every page: `Organization`, `WebSite` + `SearchAction`,
   `BreadcrumbList`, and per product a `Product` with `Offer`/`AggregateOffer`,

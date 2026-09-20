@@ -59,6 +59,18 @@ const GROUPS = [
     ],
   },
   {
+    title: 'PayPal',
+    hint: 'The client ID is a public value and is published in the site\'s HTML — that is normal and safe. NEVER paste a client secret here: this integration does not need one, and it would be committed to the repository. Because the amount is calculated in the browser, the total in PayPal\'s own email is the authoritative one — always check it before you dispatch.',
+    fields: [
+      ['paypal.enabled', 'Accept PayPal payments', 'checkbox', 'When off, the cart keeps the WhatsApp and email enquiry buttons only.'],
+      ['paypal.live', 'Use live PayPal (real money)', 'checkbox', 'Leave OFF to stay in the sandbox, where payments are simulated. Turn on only once you have tested and pasted a live client ID below.'],
+      ['paypal.clientIdSandbox', 'Sandbox client ID', 'text', 'From developer.paypal.com → Apps & Credentials → Sandbox. Leave empty to use PayPal\'s shared "sb" test ID, which is enough to see the buttons work.'],
+      ['paypal.clientIdLive', 'Live client ID', 'text', 'From developer.paypal.com → Apps & Credentials → Live. Requires a PayPal Business account.'],
+      ['paypal.postage', 'Standard postage', 'number', 'Flat rate added to every paid order, in the store currency. 0 means postage is included in the prices.'],
+      ['paypal.freeOver', 'Free postage over', 'number', 'Order value above which postage is free. 0 disables free postage.'],
+    ],
+  },
+  {
     title: 'SEO',
     fields: [
       ['seo.titleSuffix', 'Title suffix', 'text', 'Appended to page titles after a pipe.'],

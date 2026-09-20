@@ -1,7 +1,7 @@
 <div class="wrap">
   <div class="page-head">
     <h1>Your order</h1>
-    <p>Review your list, then send it to us in one message. We reply with availability, postage and the total — nothing is charged on this site.</p>
+    <p><% if (settings.paypal.enabled) { %>Review your list, then pay securely with PayPal — or send the list to us in one message and we will reply with availability and a total.<% } else { %>Review your list, then send it to us in one message. We reply with availability, postage and the total — nothing is charged on this site.<% } %></p>
   </div>
 
   <p class="empty-state" data-cart-empty>
@@ -18,12 +18,40 @@
     <aside class="cart-aside">
       <div class="cart-totals">
         <div class="cart-totals__row"><span data-cart-itemcount></span></div>
-        <div class="cart-totals__row cart-totals__row--total"><span>Subtotal</span><span data-cart-subtotal>£0.00</span></div>
+        <div class="cart-totals__row"><span>Subtotal</span><span data-cart-subtotal>£0.00</span></div>
+        <% if (settings.paypal.enabled) { %>
+        <div class="cart-totals__row"><span>Postage</span><span data-cart-postage>—</span></div>
+        <div class="cart-totals__row cart-totals__row--total"><span>Total</span><span data-cart-total>—</span></div>
+        <% } %>
       </div>
-      <p class="cart-note" data-cart-poa-note hidden>Some items are priced on request and are not included in the subtotal.</p>
+      <p class="cart-note" data-cart-poa-note hidden>Some items are priced on request. We cannot total those here, so this order needs to come to us as an enquiry.</p>
+      <% if (settings.paypal.enabled) { %>
+      <p class="cart-note"><%
+        if (settings.paypal.postage > 0 && settings.paypal.freeOver > 0) { %>Postage is <%= settings.currencySymbol %><%= settings.paypal.postage.toFixed(2) %>, free on orders over <%= settings.currencySymbol %><%= settings.paypal.freeOver.toFixed(2) %>.<%
+        } else if (settings.paypal.postage > 0) { %>Postage is <%= settings.currencySymbol %><%= settings.paypal.postage.toFixed(2) %> per order.<%
+        } else { %>Postage is included in the prices shown.<% } %></p>
+      <% } else { %>
       <p class="cart-note">Postage is not included. We confirm the full total before you pay.</p>
+      <% } %>
 
-      <div class="buy" style="margin-top:1rem">
+      <% if (settings.paypal.enabled) { %>
+      <div class="paypal">
+        <%# The buttons are rendered into this container by /assets/paypal.js.
+            It stays empty and hidden for an empty cart, or one containing an
+            item priced on request, because neither can be totalled. %>
+        <div class="paypal__buttons" data-paypal-buttons hidden></div>
+        <p class="notice" data-paypal-poa hidden>This order includes an item priced on request, so it cannot
+          be paid for here. Send it to us as an enquiry and we will reply with a price and a payment link.</p>
+        <p class="cart-note" data-paypal-note hidden></p>
+        <% if (!settings.paypal.live) { %>
+        <p class="notice"><strong>Test mode.</strong> PayPal is in sandbox, so no real payment is taken
+          and no order reaches the shop. See the PayPal section of the README to go live.</p>
+        <% } %>
+      </div>
+      <p class="paypal__or"><span>or send it to us instead</span></p>
+      <% } %>
+
+      <div class="buy"<% if (!settings.paypal.enabled) { %> style="margin-top:1rem"<% } %>>
         <% if (contact.whatsapp) { %>
         <a class="btn btn--whatsapp btn--wide" data-whatsapp-order href="#" rel="noopener" target="_blank">Send order on WhatsApp</a>
         <% } else { %>

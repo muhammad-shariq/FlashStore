@@ -52,7 +52,7 @@
         <span class="save" data-variant-save<%= product.variants[0].onSale ? '' : ' hidden' %>><%
           if (product.variants[0].onSale) { %>Save <%= Math.round((1 - product.variants[0].price / product.variants[0].compareAt) * 100) %>%<% } %></span>
       </div>
-      <p class="product__vat">Price shown per item in <%= settings.currency %>. Postage confirmed when we reply.</p>
+      <p class="product__vat">Price shown per item in <%= settings.currency %>. <% if (settings.paypal.enabled && settings.paypal.postage > 0) { %>Postage from <%= settings.currencySymbol %><%= settings.paypal.postage.toFixed(2) %>, added at checkout.<% } else if (settings.paypal.enabled) { %>Postage included.<% } else { %>Postage confirmed when we reply.<% } %></p>
       <% } %>
 
       <!-- The one-sentence factual summary: what it is, what it fits, condition. -->

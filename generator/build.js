@@ -305,13 +305,30 @@ function build() {
     socialLinks,
   };
 
+  /* PayPal. The client ID is a public identifier — it is meant to be readable in
+     the page source, and it is all the browser-side integration needs. The client
+     SECRET is never used here, so none can leak into the generated site.
+     'sb' is PayPal's documented shared sandbox ID, which lets the buttons render
+     on a fresh clone before anyone has configured an account. */
+  const paypalClientId = settings.paypal.live
+    ? String(settings.paypal.clientIdLive || '').trim()
+    : (String(settings.paypal.clientIdSandbox || '').trim() || 'sb');
+
   const clientConfig = JSON.stringify({
     storeName: settings.storeName,
     siteUrl: site,
+    currency: settings.currency || 'GBP',
     currencySymbol: settings.currencySymbol || '£',
     whatsapp: settings.contact.whatsapp,
     orderEmail: settings.contact.orderEmail,
     poaLabel: settings.shop.poaLabel,
+    paypal: {
+      enabled: !!settings.paypal.enabled && !!paypalClientId,
+      live: !!settings.paypal.live,
+      clientId: paypalClientId,
+      postage: settings.paypal.postage,
+      freeOver: settings.paypal.freeOver,
+    },
   });
 
   const layoutPath = path.join(TEMPLATES, 'layout.ejs');
@@ -530,10 +547,25 @@ function build() {
   writePage('/cart/', render('cart.ejs', { contact, whatsappLink }, {
     url: '/cart/',
     title: `Your order | ${settings.seo.titleSuffix}`,
-    description: 'Review the parts in your order and send the list to us by WhatsApp or email for availability, postage and a total.',
+    description: settings.paypal.enabled
+      ? 'Review the parts in your order, pay securely with PayPal, or send the list to us by WhatsApp or email for availability and a total.'
+      : 'Review the parts in your order and send the list to us by WhatsApp or email for availability, postage and a total.',
     noindex: true,
     jsonLd: seo.graph(settings, baseNodes),
-    scripts: [],
+    // No point fetching the PayPal glue on a store that is not taking payments.
+    scripts: settings.paypal.enabled ? ['/assets/paypal.js'] : [],
+  }));
+
+  /* Paying happens in a PayPal window and is captured in the browser, so there
+     is no redirect back from PayPal to land on — this page is reached by
+     paypal.js after a successful capture, and reads the receipt it left behind. */
+  writePage('/order-confirmed/', render('order-confirmed.ejs', { contact, whatsappLink }, {
+    url: '/order-confirmed/',
+    title: `Order confirmed | ${settings.seo.titleSuffix}`,
+    description: 'Your PayPal payment went through. Here is your order reference, what happens next, and how to reach us if anything looks wrong.',
+    noindex: true,
+    jsonLd: seo.graph(settings, baseNodes),
+    scripts: ['/assets/order-confirmed.js'],
   }));
 
   writePage('/search/', render('search.ejs', { categories, totalProducts: products.length }, {
@@ -752,6 +784,7 @@ function buildFeeds({ settings, products, categories, brands, site, conn }) {
     'User-agent: *',
     'Allow: /',
     'Disallow: /cart/',
+    'Disallow: /order-confirmed/',
     'Disallow: /search/',
     '',
     `Sitemap: ${abs('/sitemap.xml')}`,

@@ -46,6 +46,14 @@
     "perPage": 200,
     "poaLabel": "Enquire for price"
   },
+  "paypal": {
+    "enabled": true,
+    "live": false,
+    "clientIdSandbox": "",
+    "clientIdLive": "",
+    "postage": 3.99,
+    "freeOver": 0
+  },
   "images": {
     "jpegFallback": false
   },

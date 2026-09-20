@@ -47,6 +47,14 @@ function loadSettings(conn) {
   nested.shop.perPage = Number(nested.shop.perPage) || 24;
   nested.images = nested.images || {};
   nested.images.jpegFallback = String(nested.images.jpegFallback ?? 'true') !== 'false';
+  // PayPal: the client ID chosen here is public by design. The client SECRET is
+  // never read, stored or published anywhere — the browser-side integration in
+  // generator/assets/paypal.js does not need one.
+  nested.paypal = nested.paypal || {};
+  nested.paypal.enabled = String(nested.paypal.enabled ?? 'false') === 'true';
+  nested.paypal.live = String(nested.paypal.live ?? 'false') === 'true';
+  nested.paypal.postage = Math.max(0, Number(nested.paypal.postage) || 0);
+  nested.paypal.freeOver = Math.max(0, Number(nested.paypal.freeOver) || 0);
   return { flat, ...nested };
 }
 

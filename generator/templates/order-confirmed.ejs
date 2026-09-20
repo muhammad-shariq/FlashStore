@@ -1,0 +1,27 @@
+<div class="wrap">
+  <div class="page-head">
+    <h1>Order confirmed</h1>
+    <p>Thank you — your payment has gone through and your order is with us. PayPal has emailed you a receipt.</p>
+  </div>
+
+  <%# Filled in by /assets/order-confirmed.js from the receipt paypal.js saved.
+      Hidden until then so a cold visit never shows an empty shell. %>
+  <div class="receipt" data-receipt hidden></div>
+
+  <div class="receipt__next">
+    <h2>What happens next</h2>
+    <ol>
+      <li>We check the parts against your order and confirm stock.</li>
+      <li>Your order is packed and dispatched to the delivery address you gave PayPal.</li>
+      <li>If anything is unavailable we contact you and refund that part of the order in full.</li>
+    </ol>
+
+    <p class="cart-note">Keep your PayPal receipt — it is the record of what you paid. If anything on
+      this order looks wrong, get in touch and quote the order reference from your receipt.</p>
+
+    <div class="buy" style="margin-top:1rem">
+      <a class="btn" href="/products/">Continue shopping</a>
+      <a class="btn btn--outline" href="/contact/">Contact us</a>
+    </div>
+  </div>
+</div>

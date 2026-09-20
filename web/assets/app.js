@@ -8,6 +8,7 @@
   var KEY = 'gsmw.cart.v1';
   var cfg = window.GSMW || {};
   var SYMBOL = cfg.currencySymbol || '£';
+  var PP = cfg.paypal || {};
 
   /* ---------------- store ---------------- */
 
@@ -30,8 +31,37 @@
 
   function money(n) { return SYMBOL + Number(n || 0).toFixed(2); }
 
-  function subtotal(lines) {
-    return lines.reduce(function (sum, l) { return sum + (Number(l.price) || 0) * l.qty; }, 0);
+  /* Money is counted in whole pence. PayPal rejects an order whose breakdown
+     does not add up to the total to the penny, and accumulated floating-point
+     error is the usual way that happens, so nothing here adds up decimals. */
+  function pence(n) { return Math.round((Number(n) || 0) * 100); }
+  function decimal(p) { return (p / 100).toFixed(2); }
+  function moneyPence(p) { return SYMBOL + decimal(p); }
+
+  function itemPence(lines) {
+    return lines.reduce(function (sum, l) { return sum + pence(l.price) * l.qty; }, 0);
+  }
+
+  function subtotal(lines) { return itemPence(lines) / 100; }
+
+  function hasPoa(lines) {
+    return lines.some(function (l) { return !(l.price > 0); });
+  }
+
+  /* Postage is worked out here and nowhere else, so the figure on the page and
+     the figure sent to PayPal are always the same number. */
+  function postagePence(lines) {
+    if (!lines.length || hasPoa(lines)) return 0;
+    var items = itemPence(lines);
+    var free = pence(PP.freeOver);
+    if (free > 0 && items >= free) return 0;
+    return pence(PP.postage);
+  }
+
+  function totals(lines) {
+    var items = itemPence(lines);
+    var ship = postagePence(lines);
+    return { itemPence: items, shipPence: ship, totalPence: items + ship, poa: hasPoa(lines) };
   }
 
   function countItems(lines) {
@@ -79,7 +109,7 @@
       out.push('');
     });
 
-    var poa = lines.some(function (l) { return !(l.price > 0); });
+    var poa = hasPoa(lines);
     out.push('Subtotal: ' + money(subtotal(lines)) + (poa ? ' (excludes items priced on request)' : ''));
     out.push('');
     out.push('Please confirm availability, postage and total. Thank you.');
@@ -116,7 +146,15 @@
     document.querySelectorAll('[data-cart-empty]').forEach(function (el) { el.hidden = n > 0; });
     document.querySelectorAll('[data-cart-filled]').forEach(function (el) { el.hidden = n === 0; });
     document.querySelectorAll('[data-cart-poa-note]').forEach(function (el) {
-      el.hidden = !lines.some(function (l) { return !(l.price > 0); });
+      el.hidden = !hasPoa(lines);
+    });
+
+    var t = totals(lines);
+    document.querySelectorAll('[data-cart-postage]').forEach(function (el) {
+      el.textContent = (!lines.length || t.poa) ? '—' : (t.shipPence === 0 ? 'Free' : moneyPence(t.shipPence));
+    });
+    document.querySelectorAll('[data-cart-total]').forEach(function (el) {
+      el.textContent = (!lines.length || t.poa) ? '—' : moneyPence(t.totalPence);
     });
 
     var preview = document.querySelector('[data-order-preview]');
@@ -304,7 +342,12 @@
   document.addEventListener('DOMContentLoaded', render);
   if (document.readyState !== 'loading') render();
 
-  window.GSMWCart = { read: read, add: add, setQty: setQty, remove: remove, clear: clear, orderText: orderText, toast: toast };
+  window.GSMWCart = {
+    read: read, add: add, setQty: setQty, remove: remove, clear: clear,
+    orderText: orderText, toast: toast,
+    // Shared with paypal.js so the charged total is the displayed total.
+    totals: totals, hasPoa: hasPoa, decimal: decimal, moneyPence: moneyPence,
+  };
 })();
 
 /* Client-side search over /search-index.json.

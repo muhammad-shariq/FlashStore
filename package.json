@@ -15,7 +15,8 @@
     "build": "node generator/build.js",
     "admin": "node backend/server.js",
     "setup": "npm run import && npm run categorize && npm run images && npm run build",
-    "serve": "node scripts/serve-web.js"
+    "serve": "node scripts/serve-web.js",
+    "paypal:check": "node scripts/paypal-check.js"
   },
   "dependencies": {
     "better-sqlite3": "^11.5.0",

@@ -72,6 +72,7 @@ Allow: /
 User-agent: *
 Allow: /
 Disallow: /cart/
+Disallow: /order-confirmed/
 Disallow: /search/
 
 Sitemap: https://flashstore-lulze.ondigitalocean.app/sitemap.xml

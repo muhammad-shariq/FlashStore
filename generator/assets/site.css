@@ -508,3 +508,32 @@ select.sort {
   background: #fff8dd; border: 1px solid var(--accent-strong);
   border-radius: var(--radius-btn); padding: .85rem 1rem; font-size: .9rem; margin-bottom: 1.5rem;
 }
+
+/* PayPal checkout. The buttons render inside PayPal's own iframe and style
+   themselves, so only the container is ours. The min-height reserves the space
+   the SDK will fill: it loads asynchronously, and without this the enquiry
+   buttons below it jump down the page when it arrives. */
+.paypal { margin-top: 1rem; }
+.paypal__buttons { min-height: 3rem; }
+.paypal__buttons[hidden] { display: none; }
+.paypal__or {
+  display: flex; align-items: center; gap: .75rem;
+  margin: 1.1rem 0 .9rem; color: var(--text-muted); font-size: .8rem;
+  text-transform: uppercase; letter-spacing: .04em;
+}
+.paypal__or::before, .paypal__or::after {
+  content: ""; flex: 1; height: 1px; background: var(--border);
+}
+
+/* Order confirmation */
+.receipt { margin-bottom: 1.5rem; }
+.receipt__ref {
+  font-family: var(--mono, ui-monospace, monospace); font-size: .9rem;
+  background: var(--bg-2); border: 1px solid var(--border);
+  border-radius: var(--radius-btn); padding: .7rem .9rem; margin-bottom: 1rem;
+  overflow-wrap: anywhere;
+}
+.receipt__lines { margin-bottom: 1rem; }
+.receipt__next h2 { font-size: 1.05rem; }
+.receipt__next ol { margin: .6rem 0 1rem 1.2rem; }
+.receipt__next li { margin-bottom: .35rem; }
