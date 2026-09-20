@@ -203,7 +203,22 @@ function build() {
   // should produce no diff, so `git status` after a publish shows only what
   // actually changed instead of all 223 pages.
   const assetVersion = `?v=${assetHash()}`;
-  const inlineCss = minifyCss(fs.readFileSync(path.join(ASSET_SRC, 'site.css'), 'utf8'));
+  /* The stylesheet is inlined into every page, so if minification eats part of
+     it the whole site ships unstyled and nothing else in the build notices.
+     A rule dropped here is always a minifier bug, never an intended saving, so
+     count the braces on both sides and refuse to build if they disagree. */
+  const rawCss = fs.readFileSync(path.join(ASSET_SRC, 'site.css'), 'utf8');
+  const inlineCss = minifyCss(rawCss);
+  {
+    const rulesIn = (rawCss.replace(/\/\*[\s\S]*?\*\//g, '').match(/{/g) || []).length;
+    const rulesOut = (inlineCss.match(/{/g) || []).length;
+    if (rulesOut !== rulesIn) {
+      throw new Error(
+        `CSS minification lost rules: site.css has ${rulesIn} but the minified output has ${rulesOut}. `
+        + 'Refusing to build, because this would inline a broken stylesheet into every page.',
+      );
+    }
+  }
   const year = new Date().getFullYear();
 
   log(`Building ${products.length} products, ${categories.length} categories, ${brands.length} brands`);
